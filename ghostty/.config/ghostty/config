@@ -24,7 +24,7 @@ cursor-style = block
 cursor-style-blink = true
 
 # Scrollback
-scrollback-limit = 10000
+scrollback-limit-lines = 10000
 
 # Terminal features
 mouse-hide-while-typing = true
@@ -37,13 +37,13 @@ clipboard-write = allow
 clipboard-read = allow
 clipboard-paste-protection = false
 
-shell-integration-features = no-cursor,ssh-terminfo,ssh-env
+shell-integration-features = no-cursor,sudo,ssh-terminfo,ssh-env
 
 macos-option-as-alt = left
 macos-titlebar-style = tabs
 
 # https://mwolson.org/blog/2025-11-12-ghostty-tmux-uniform-copy-paste/
-copy-on-select = false
+copy-on-select = none
 keybind = performable:ctrl+shift+c=copy_to_clipboard
 # rebind cmd+c to ctrl+shift+c
 keybind = super+c=csi:99;6u
