@@ -82,7 +82,13 @@ return {
     },
   },
   opts = {
-    terminal = { enabled = true },
+    terminal = {
+      enabled = true,
+      win = {
+        -- Let the global panel shortcuts run from inside Snacks terminals.
+        keys = { hide_slash = false, hide_underscore = false },
+      },
+    },
     picker = {
       -- focus = "list",
       layout = {

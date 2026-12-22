@@ -2,6 +2,84 @@
 -- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
 -- Add any additional keymaps here
 
+local function focus_terminal(number)
+  local terminal = assert(Snacks.terminal.get(nil, { cwd = LazyVim.root(), count = number }))
+  terminal:show():focus()
+end
+
+-- Switch numbered Snacks terminals directly from terminal input.
+for number = 1, 9 do
+  vim.keymap.set({ "n", "t" }, "<M-" .. number .. ">", function()
+    focus_terminal(number)
+  end, { desc = "Focus Snacks terminal " .. number })
+end
+
+local function toggle_terminal_panel()
+  local terminals = {}
+  for _, terminal in pairs(Snacks.terminal.list()) do
+    if terminal.opts.position == "bottom" then
+      terminals[terminal.buf] = terminal
+    end
+  end
+
+  local visible = {}
+  local has_other_split = false
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    local buf = vim.api.nvim_win_get_buf(win)
+    local terminal = terminals[buf]
+    if terminal and terminal.win == win then
+      visible[#visible + 1] = buf
+    elseif vim.api.nvim_win_get_config(win).relative == "" then
+      has_other_split = true
+    end
+  end
+
+  if #visible > 0 then
+    vim.t.snacks_terminal_panel = { buffers = visible, focused = vim.api.nvim_get_current_buf() }
+    if not has_other_split then
+      vim.cmd("aboveleft new")
+    end
+    for _, buf in ipairs(visible) do
+      terminals[buf]:hide()
+    end
+    return
+  end
+
+  local panel = vim.t.snacks_terminal_panel
+  vim.t.snacks_terminal_panel = nil
+  local restore = {}
+  for _, buf in ipairs(panel and panel.buffers or {}) do
+    local terminal = terminals[buf]
+    if terminal and not terminal:win_valid() then
+      -- Snacks' close-on-exit handler is inactive while the window is hidden.
+      if vim.api.nvim_get_chan_info(vim.bo[buf].channel).exitcode == 0 then
+        terminal:close()
+      else
+        restore[#restore + 1] = terminal
+      end
+    end
+  end
+  if #restore == 0 then
+    focus_terminal(1)
+    return
+  end
+
+  restore[1]:show()
+  -- Snacks inserts each new pane immediately to the right of the first one.
+  for index = #restore, 2, -1 do
+    restore[index]:show()
+  end
+  local focused = terminals[panel.focused]
+  if focused and focused:on_current_tab() then
+    focused:focus()
+  else
+    restore[1]:focus()
+  end
+end
+
+vim.keymap.set({ "n", "t" }, "<C-/>", toggle_terminal_panel, { desc = "Toggle Snacks terminal panel" })
+vim.keymap.set({ "n", "t" }, "<C-_>", toggle_terminal_panel, { desc = "which_key_ignore" })
+
 --------------------------------------------------------------------------------
 --- Markdown section
 --- https://github.com/linkarzu/dotfiles-latest/blob/main/neovim/neobean/lua/config/keymaps.lua#L2018
